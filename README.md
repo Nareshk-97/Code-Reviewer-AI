@@ -798,7 +798,9 @@ The repository does not include a Dockerfile, Procfile or CI workflow, so provid
 
 ## 📄 License
 
-No license file is currently included in this repository. Without a license, default copyright applies and others have no explicit permission to use, modify or distribute the code. To set terms, add a `LICENSE` file at the repository root and update this section to name it.
+Copyright © 2026 Kille Naresh. All rights reserved.
+
+All rights to this software, including its source code and associated materials, are reserved by the author. No permission is granted to use, copy, modify, distribute, or reproduce this software without prior written permission.
 
 ---
 
