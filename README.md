@@ -20,7 +20,7 @@
 </p>
 
 <p>
-  <a href="#-executive-overview">Overview</a> ·
+  <a href="#-project-overview">Overview</a> ·
   <a href="#-core-capabilities">Capabilities</a> ·
   <a href="#-system-architecture">Architecture</a> ·
   <a href="#-installation--configuration">Installation</a> ·
@@ -30,6 +30,32 @@
 </p>
 
 </div>
+
+---
+
+## 📖 Project Overview
+
+**Code Reviewer AI** is a web application that reviews source code for you. You sign in, paste or upload your code, and within seconds you get a full written review, a quality score out of 10, and a breakdown of syntax, security and complexity findings, all saved to your personal history.
+
+What makes it different from a plain "ask an AI" tool is that it works in two stages. First, a built-in **analysis engine** inspects the code with fixed, repeatable rules. Then **Google Gemini** writes the detailed review using those findings as context. If the AI service is unavailable, the app still returns a rule-based review instead of failing.
+
+### At a glance
+
+| | |
+| :-- | :-- |
+| **Type** | Full-stack web application (React single-page app + Flask REST API) |
+| **Input** | Code typed, pasted or uploaded as a file (up to 100,000 characters) |
+| **Output** | Markdown review, overall score and five sub-scores, analysis details |
+| **Languages detected** | Python, Java, JavaScript, TypeScript, C, C++, C#, Go, Rust, PHP, Kotlin, Swift, HTML, CSS, SQL |
+| **AI** | Google Gemini with automatic failover across three models |
+| **Accounts** | Email and password, bcrypt hashing, JWT sessions |
+| **Storage** | MySQL, with a private review history for each user |
+
+### How it works in three steps
+
+1. **Submit.** Log in and add code in the Monaco editor.
+2. **Analyze.** The engine detects the language and checks syntax, security and complexity; the scorer turns the results into a score.
+3. **Review.** Gemini writes the narrative review and an optimized version; the result is shown and saved to your history.
 
 ---
 
@@ -83,7 +109,7 @@ Manual review is slow, inconsistent, and often unavailable to students, solo dev
 
 ### Planned
 
-Nothing below is implemented. See [Roadmap](#-roadmap) and [Future Enhancements](#-future-enhancements).
+Nothing in this category is implemented yet. Proposed ideas are listed under [Future Enhancements](#-future-enhancements).
 
 ---
 
@@ -639,17 +665,34 @@ erDiagram
 
 ---
 
-## 🖼️ Screenshots & Product Preview
+## 🧭 Product Tour
 
-> Screenshots have not been added to the repository yet. Add images under a folder such as `docs/screenshots/` and replace each placeholder below with its real path.
+A walk through the application, screen by screen.
 
-| Screen | Preview |
-| :-- | :-- |
-| **Login / Landing** | `[ Placeholder: login page screenshot ]` |
-| **Registration** | `[ Placeholder: registration page screenshot ]` |
-| **Dashboard & Code Editor** | `[ Placeholder: Monaco editor with language selector and toolbar ]` |
-| **AI Review Results** | `[ Placeholder: rendered Markdown review with score breakdown ]` |
-| **Review History** | `[ Placeholder: history sidebar with search ]` |
+```mermaid
+journey
+    title A typical session in Code Reviewer AI
+    section Get started
+      Create an account: 4: User
+      Log in: 5: User
+    section Review code
+      Paste code or upload a file: 5: User
+      Click Review: 5: User
+      Read the AI review and scores: 5: User
+    section Follow up
+      Copy or download the review: 4: User
+      Search past reviews by language: 4: User
+```
+
+| Screen | Route | What you can do |
+| :-- | :-- | :-- |
+| **Login** | `/` and `/login` | Sign in with email and password; the session token is kept in the browser |
+| **Register** | `/register` | Create an account with username, email and a password of at least 8 characters, with a show/hide password toggle |
+| **Dashboard: editor** | `/dashboard` | Write or paste code in the Monaco editor, choose from 15 languages, upload a file, or clear the editor |
+| **Dashboard: review** | `/dashboard` | Read the Markdown review with highlighted code, view the overall score and five sub-scores, copy the review or download it as `AI_Review.txt` |
+| **Dashboard: history** | `/dashboard` | Browse earlier reviews, search them by language, delete one, or clear everything |
+
+> Visitors who are not logged in are redirected from the dashboard to the login page.
 
 ---
 
@@ -671,17 +714,6 @@ erDiagram
 | Secrets management | Credentials and keys come from environment variables; `.env` is git-ignored |
 | Fail-safe AI | Timeouts and model failover keep a failing upstream from taking the endpoint down |
 
-### Potential improvements (not yet implemented)
-
-- Store the session token in an `HttpOnly` cookie instead of `localStorage` to reduce XSS exposure.
-- Add refresh tokens and server-side token revocation.
-- Use a shared rate-limit backend such as Redis. The current `memory://` store is per process, so limits are not shared across multiple Gunicorn workers.
-- Add password-strength rules, email verification and account lockout.
-- Validate and cap field sizes on `POST /history`, which currently trusts client-supplied review text and scores.
-- Add security headers and HTTPS enforcement at the deployment layer.
-- Harden the prompt against injection from submitted code.
-- Add an automated test suite and dependency scanning in CI.
-
 ---
 
 ## 🗺️ Roadmap
@@ -699,41 +731,42 @@ erDiagram
 - [x] Copy and download of reviews
 - [x] Rate limiting and payload limits
 
-### 🔜 Proposed next steps
-
-- [ ] Add `review_history` to the SQL dump and ship `.env.example` files
-- [ ] Add repository screenshots and a verified live demo
-- [ ] Add automated tests and a CI pipeline
-- [ ] Move tokens to `HttpOnly` cookies; adopt a shared rate-limit store
-
-### 🔭 Long-term possibilities
-
-- [ ] Deeper language-specific static analysis
-- [ ] GitHub pull-request integration
-- [ ] Team workspaces and shared reviews
-
-> Items in the second and third groups are proposals, not commitments, and none are implemented.
-
 ---
 
-## ☁️ Deployment
+## 🌐 Deployment Blueprint
 
-No verified live deployment is currently published for this project. The repository does contain configuration that supports the following setup.
+> **Status:** no live deployment is published for this project yet. This blueprint describes how the repository's existing configuration (`vercel.json`, `gunicorn`, the `PORT` variable) maps onto a three-tier hosting setup.
 
-**Frontend.** `frontend/vercel.json` rewrites all routes to `index.html`, which is the configuration a single-page app needs on Vercel. Set `VITE_API_URL` to your deployed API URL in the host's environment settings and build with:
+### Topology
 
-```powershell
-cd frontend
-npm run build
+```mermaid
+flowchart LR
+    B([🌍 Browser]) -->|"static assets"| F["Frontend host<br/>Vite build output<br/>(vercel.json SPA rewrite)"]
+    B -->|"HTTPS API calls"| A["Backend host<br/>gunicorn app:app"]
+    A --> D[("MySQL 8")]
+    A --> G["Google Gemini API"]
 ```
 
-**Backend.** `gunicorn` is pinned in `requirements.txt` and `app.py` reads the `PORT` variable. From the `backend` directory, a production start command is:
+### Component matrix
 
-```bash
-gunicorn app:app --bind 0.0.0.0:$PORT
-```
+| Tier | What the repository provides | Build / start command | Variables to set |
+| :-- | :-- | :-- | :-- |
+| **Frontend** | Vite app; `vercel.json` rewrites every route to `index.html` so deep links like `/dashboard` work | Build: `npm run build` (run in `frontend/`) | `VITE_API_URL` = public URL of the backend |
+| **Backend** | Flask app; `gunicorn` pinned in `requirements.txt`; `app.py` reads `PORT` | Start (run in `backend/`): `gunicorn app:app --bind 0.0.0.0:$PORT` | `DB_HOST`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `JWT_SECRET_KEY`, `GEMINI_API_KEY`, `FRONTEND_URL` |
+| **Database** | `code_reviewer_ai.sql` (users) plus the `review_history` DDL in this README | Import both before first start | Credentials supplied to the backend variables above |
 
-Set all variables from [Environment Configuration](#-environment-configuration) on the host, with `FRONTEND_URL` set to your deployed frontend origin. The repository includes no Dockerfile or Procfile, so host-specific setup is left to you. Note that rate-limit counters are kept in memory per worker process.
+The repository does not include a Dockerfile, Procfile or CI workflow, so provider-specific setup is up to you.
+
+### Pre-launch checklist
+
+- [ ] Database created; `users` and `review_history` tables exist
+- [ ] `JWT_SECRET_KEY` is a newly generated, long random value (never reuse the development one)
+- [ ] `FRONTEND_URL` exactly matches the deployed frontend origin, with no trailing slash
+- [ ] `VITE_API_URL` is set **before** the frontend build, because Vite embeds it at build time
+- [ ] The backend is served over HTTPS
+- [ ] Backend logs show `Connected to MySQL Database` after a request, and the `/` route returns the health message
+
+> **Note:** rate-limit counters are stored in memory per process, so running several Gunicorn workers gives each worker its own counters.
 
 ---
 
