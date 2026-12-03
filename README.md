@@ -772,7 +772,6 @@ The repository does not include a Dockerfile, Procfile or CI workflow, so provid
 
 ## 💡 Future Enhancements
 
-*Proposed ideas only. None of these are implemented.*
 
 | Enhancement | Description |
 | :-- | :-- |
